@@ -22,6 +22,9 @@ async function request(endpoint, options = {}) {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
+    if (response.status === 404 && !API_BASE && window.location.hostname.endsWith('github.io')) {
+      throw new Error("Backend API manzili (VITE_BACKEND_API_URL) hali ulanmagan.");
+    }
     throw new Error(errorData.error || `HTTP error ${response.status}`);
   }
 
