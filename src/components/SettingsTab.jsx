@@ -16,7 +16,8 @@ import {
   Save,
   Users,
   Copy,
-  Check
+  Check,
+  Star
 } from 'lucide-react';
 import { useI18n } from '../hooks/useI18n';
 
@@ -48,11 +49,14 @@ export function SettingsTab({
   chat,
   welcomeSettings,
   managersData,
+  subscription,
   onSaveSettings,
   onSaveWelcome,
   onUnlinkLogChannel,
   onCreateInvite,
   onRemoveManager,
+  onUpgradePremium,
+  isUpgradingPremium,
   botPermissions,
   onRefreshPermissions,
   haptic
@@ -206,6 +210,11 @@ export function SettingsTab({
   const canRestrict = Boolean(botPermissions?.permissions?.can_restrict_members);
   const isOwner = chat?.myRole === 'owner';
   const managers = managersData?.managers || [];
+  const isPremium = Boolean(subscription?.isPremium);
+  const starsPrice = subscription?.starsPrice || 100;
+  const expiryText = subscription?.expiresAt
+    ? new Date(subscription.expiresAt).toLocaleDateString()
+    : null;
 
   return (
     <div className="space-y-4 pb-24">
@@ -218,6 +227,70 @@ export function SettingsTab({
           Ilova va bot parametrlari
         </p>
       </div>
+
+      {/* Premium Plan Section */}
+      <section className="hero-card p-4 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Star className="w-4 h-4 text-[#4FD1C5]" aria-hidden="true" />
+            <div>
+              <h2 className="text-sm font-semibold text-[#EDEFF3]">Premium</h2>
+              <p className="text-xs text-[#8A94A6]">
+                {isPremium && expiryText
+                  ? `Faol tarif (muddati: ${expiryText})`
+                  : 'Telegram Stars orqali guruh imkoniyatlarini kengaytiring'}
+              </p>
+            </div>
+          </div>
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+              isPremium
+                ? 'bg-[#34D399]/15 text-[#34D399]'
+                : 'bg-[#11151C] border border-[#2A3341] text-[#8A94A6]'
+            }`}
+          >
+            {isPremium ? 'Premium' : 'Bepul'}
+          </span>
+        </div>
+
+        <div className="rounded-xl bg-[#11151C] border border-[#2A3341] divide-y divide-[#2A3341] text-xs">
+          <div className="px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-[#8A94A6]">Faol konkurslar</span>
+            <span className="text-[#EDEFF3] font-medium">Bepul: 1 ta / Premium: Cheksiz</span>
+          </div>
+          <div className="px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-[#8A94A6]">Taqiqlangan so'zlar</span>
+            <span className="text-[#EDEFF3] font-medium">Bepul: 10 ta / Premium: Cheksiz</span>
+          </div>
+          <div className="px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-[#8A94A6]">Xush kelibsiz rasmi</span>
+            <span className="text-[#EDEFF3] font-medium">Bepul: Yo'q / Premium: Bor</span>
+          </div>
+          <div className="px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-[#8A94A6]">Statistika paneli</span>
+            <span className="text-[#EDEFF3] font-medium">Bepul: Yopiq / Premium: Ochiq</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            haptic?.impact('medium');
+            onUpgradePremium?.();
+          }}
+          disabled={isUpgradingPremium}
+          className="w-full py-2.5 px-4 rounded-xl bg-[#4FD1C5] text-[#11151C] text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 focus-ring"
+        >
+          <Star className="w-4 h-4" aria-hidden="true" />
+          <span>
+            {isUpgradingPremium
+              ? 'Yuklanmoqda...'
+              : isPremium
+              ? `Premium muddatini uzaytirish (+1 oy, ${starsPrice} Stars)`
+              : `Premiumga o'tish (${starsPrice} Stars)`}
+          </span>
+        </button>
+      </section>
 
       {/* Language Selector */}
       <section className="flat-section p-4 space-y-3">

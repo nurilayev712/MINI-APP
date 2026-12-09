@@ -25,7 +25,11 @@ async function request(endpoint, options = {}) {
     if (response.status === 404 && !API_BASE && window.location.hostname.endsWith('github.io')) {
       throw new Error("Backend API manzili (VITE_BACKEND_API_URL) hali ulanmagan.");
     }
-    throw new Error(errorData.error || `HTTP error ${response.status}`);
+    const err = new Error(errorData.error || `HTTP error ${response.status}`);
+    if (errorData.code) err.code = errorData.code;
+    if (errorData.upgradeRequired) err.upgradeRequired = true;
+    if (errorData.limitType) err.limitType = errorData.limitType;
+    throw err;
   }
 
   return response.json();
@@ -101,5 +105,12 @@ export const api = {
   }),
   unlinkLogChannel: (chatId) => request(`/api/settings/${chatId}/log-channel`, {
     method: 'DELETE'
+  }),
+
+  // Analytics & Premium Subscriptions
+  getAnalytics: (chatId, days = 7) => request(`/api/analytics/${chatId}?days=${days}`),
+  getSubscription: (chatId) => request(`/api/subscriptions/${chatId}`),
+  createPremiumInvoice: (chatId) => request(`/api/subscriptions/${chatId}/invoice`, {
+    method: 'POST'
   })
 };

@@ -7,6 +7,7 @@ const translations = {
     navGiveaways: "Konkurslar",
     navAnnouncements: "E'lon",
     navModeration: "Himoya",
+    navAnalytics: "Statistika",
     navSettings: "Sozlamalar",
 
     // Dashboard
@@ -130,6 +131,7 @@ const translations = {
     navGiveaways: "Giveaways",
     navAnnouncements: "Broadcast",
     navModeration: "Moderation",
+    navAnalytics: "Stats",
     navSettings: "Settings",
 
     // Dashboard

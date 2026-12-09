@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { ShieldAlert, RefreshCw } from 'lucide-react';
+import { ShieldAlert, RefreshCw, Star, X } from 'lucide-react';
 import { useTelegram } from './hooks/useTelegram';
 import { I18nProvider, useI18n } from './hooks/useI18n';
 import { api } from './api/client';
@@ -10,6 +10,7 @@ import { DashboardTab } from './components/DashboardTab';
 import { GiveawaysTab } from './components/GiveawaysTab';
 import { AnnouncementTab } from './components/AnnouncementTab';
 import { ModerationTab } from './components/ModerationTab';
+import { AnalyticsTab } from './components/AnalyticsTab';
 import { SettingsTab } from './components/SettingsTab';
 import { CreateGiveawayModal } from './components/CreateGiveawayModal';
 import { QuickModModal } from './components/QuickModModal';
@@ -53,6 +54,12 @@ function AppContent() {
   const [filters, setFilters] = useState(null);
   const [welcomeSettings, setWelcomeSettings] = useState(null);
   const [managersData, setManagersData] = useState(null);
+  const [subscription, setSubscription] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsRange, setAnalyticsRange] = useState(7);
+  const [isLoadingAnalytics, setIsLoadingAnalytics] = useState(false);
+  const [isUpgradingPremium, setIsUpgradingPremium] = useState(false);
+  const [upgradePromptMessage, setUpgradePromptMessage] = useState(null);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isRefreshingGroups, setIsRefreshingGroups] = useState(false);
   const [authError, setAuthError] = useState(null);
@@ -79,9 +86,9 @@ function AppContent() {
   const isOwner = myRole === 'owner';
 
   const allowedTabs = useMemo(() => {
-    if (myRole === 'moderator') return ['dashboard', 'moderation'];
-    if (myRole === 'giveaway_manager') return ['dashboard', 'giveaways', 'announcements'];
-    return ['dashboard', 'giveaways', 'announcements', 'moderation', 'settings'];
+    if (myRole === 'moderator') return ['dashboard', 'moderation', 'analytics'];
+    if (myRole === 'giveaway_manager') return ['dashboard', 'giveaways', 'announcements', 'analytics'];
+    return ['dashboard', 'giveaways', 'announcements', 'moderation', 'analytics', 'settings'];
   }, [myRole]);
 
   useEffect(() => {
@@ -90,7 +97,7 @@ function AppContent() {
     }
   }, [selectedChat, allowedTabs, activeTab]);
 
-  const fetchChatData = useCallback(async (chatId, role = 'owner') => {
+  const fetchChatData = useCallback(async (chatId, role = 'owner', days = analyticsRange) => {
     if (!chatId) return;
     const allowGw = ['owner', 'full_manager', 'giveaway_manager'].includes(role);
     const allowMod = ['owner', 'full_manager', 'moderator'].includes(role);
@@ -98,14 +105,15 @@ function AppContent() {
     const allowMgr = role === 'owner';
 
     try {
-      const [gws, anns, logs, perms, flt, wlc, mgrs] = await Promise.all([
+      const [gws, anns, logs, perms, flt, wlc, mgrs, sub] = await Promise.all([
         allowGw ? api.getGiveaways(chatId).catch(() => []) : Promise.resolve([]),
         allowGw ? api.getAnnouncements(chatId).catch(() => []) : Promise.resolve([]),
         allowMod ? api.getModerationLogs(chatId).catch(() => []) : Promise.resolve([]),
         api.getBotPermissions(chatId).catch(() => null),
         allowMod ? api.getFilters(chatId).catch(() => null) : Promise.resolve(null),
         allowSet ? api.getWelcome(chatId).catch(() => null) : Promise.resolve(null),
-        allowMgr ? api.getManagers(chatId).catch(() => null) : Promise.resolve(null)
+        allowMgr ? api.getManagers(chatId).catch(() => null) : Promise.resolve(null),
+        api.getSubscription(chatId).catch(() => null)
       ]);
       setGiveaways(gws);
       setAnnouncements(anns);
@@ -114,10 +122,18 @@ function AppContent() {
       setFilters(flt);
       setWelcomeSettings(wlc);
       setManagersData(mgrs);
+      setSubscription(sub);
+
+      if (sub?.isPremium) {
+        const stats = await api.getAnalytics(chatId, days).catch(() => null);
+        setAnalytics(stats);
+      } else {
+        setAnalytics(null);
+      }
     } catch (err) {
       showToast(err.message, 'error');
     }
-  }, [showToast]);
+  }, [showToast, analyticsRange]);
 
   const fetchGroups = useCallback(async ({ isManualRefresh = false } = {}) => {
     if (!hasLoadedOnceRef.current) {
@@ -150,6 +166,8 @@ function AppContent() {
         setFilters(null);
         setWelcomeSettings(null);
         setManagersData(null);
+        setSubscription(null);
+        setAnalytics(null);
       }
     } catch (err) {
       setAuthError(err.message);
@@ -220,6 +238,10 @@ function AppContent() {
         );
       }
     } catch (err) {
+      if (err.upgradeRequired) {
+        setIsCreateGiveawayOpen(false);
+        setUpgradePromptMessage(err.message);
+      }
       showToast(err.message, 'error');
       throw err;
     }
@@ -328,6 +350,9 @@ function AppContent() {
       setChats(prev => prev.map(c => (c.id === selectedChat.id ? { ...c, linkFilterMode: updated.linkFilterMode } : c)));
       showToast(t('savedSuccess'), 'success');
     } catch (err) {
+      if (err.upgradeRequired) {
+        setUpgradePromptMessage(err.message);
+      }
       showToast(err.message, 'error');
       throw err;
     }
@@ -340,8 +365,58 @@ function AppContent() {
       setWelcomeSettings(updated);
       showToast(t('savedSuccess'), 'success');
     } catch (err) {
+      if (err.upgradeRequired) {
+        setUpgradePromptMessage(err.message);
+      }
       showToast(err.message, 'error');
       throw err;
+    }
+  };
+
+  const handleChangeAnalyticsRange = async (days) => {
+    setAnalyticsRange(days);
+    if (!selectedChat?.id || !subscription?.isPremium) return;
+    setIsLoadingAnalytics(true);
+    try {
+      const stats = await api.getAnalytics(selectedChat.id, days);
+      setAnalytics(stats);
+    } catch (err) {
+      if (err.upgradeRequired) {
+        setUpgradePromptMessage(err.message);
+      }
+      showToast(err.message, 'error');
+    } finally {
+      setIsLoadingAnalytics(false);
+    }
+  };
+
+  const handleUpgradePremium = async () => {
+    if (!selectedChat?.id) return;
+    setIsUpgradingPremium(true);
+    try {
+      const { invoiceUrl } = await api.createPremiumInvoice(selectedChat.id);
+      const tgWebApp = window.Telegram?.WebApp;
+
+      if (tgWebApp && typeof tgWebApp.openInvoice === 'function') {
+        tgWebApp.openInvoice(invoiceUrl, async (status) => {
+          setIsUpgradingPremium(false);
+          if (status === 'paid') {
+            haptic?.notification('success');
+            setUpgradePromptMessage(null);
+            showToast('Premium obuna faollashtirildi!', 'success');
+            await fetchChatData(selectedChat.id, myRole, analyticsRange);
+          } else if (status === 'failed') {
+            showToast('To\'lov amalga oshmadi, qayta urinib ko\'ring', 'error');
+          }
+        });
+      } else {
+        setIsUpgradingPremium(false);
+        window.open(invoiceUrl, '_blank', 'noopener,noreferrer');
+        showToast('Telegram Stars hisob-fakturasi ochildi', 'success');
+      }
+    } catch (err) {
+      setIsUpgradingPremium(false);
+      showToast(err.message, 'error');
     }
   };
 
@@ -492,19 +567,35 @@ function AppContent() {
               />
             )}
 
+            {activeTab === 'analytics' && (
+              <AnalyticsTab
+                analytics={analytics}
+                subscription={subscription}
+                rangeDays={analyticsRange}
+                onChangeRange={handleChangeAnalyticsRange}
+                isLoading={isLoadingAnalytics}
+                onUpgradeClick={() => setActiveTab('settings')}
+                canSettings={canSettings}
+                haptic={haptic}
+              />
+            )}
+
             {activeTab === 'settings' && canSettings && (
               <SettingsTab
                 key={`set-${selectedChat.id}`}
                 chat={selectedChat}
                 welcomeSettings={welcomeSettings}
                 managersData={managersData}
+                subscription={subscription}
                 onSaveSettings={handleSaveSettings}
                 onSaveWelcome={handleSaveWelcome}
                 onUnlinkLogChannel={handleUnlinkLogChannel}
                 onCreateInvite={handleCreateInvite}
                 onRemoveManager={handleRemoveManager}
+                onUpgradePremium={handleUpgradePremium}
+                isUpgradingPremium={isUpgradingPremium}
                 botPermissions={botPermissions}
-                onRefreshPermissions={() => fetchChatData(selectedChat?.id, myRole)}
+                onRefreshPermissions={() => fetchChatData(selectedChat?.id, myRole, analyticsRange)}
                 haptic={haptic}
               />
             )}
@@ -544,6 +635,62 @@ function AppContent() {
         participants={participantsList}
         isLoading={isLoadingParticipants}
       />
+
+      {upgradePromptMessage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#11151C]/80 backdrop-blur-sm p-4"
+        >
+          <div className="hero-card w-full max-w-sm p-5 space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Star className="w-5 h-5 text-[#4FD1C5]" aria-hidden="true" />
+                <h2 className="text-base font-bold text-[#EDEFF3]">Premium kerak</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUpgradePromptMessage(null)}
+                aria-label="Yopish"
+                className="p-1 text-[#8A94A6] hover:text-[#EDEFF3] focus-ring rounded-lg"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="text-xs text-[#EDEFF3] leading-relaxed">
+              {upgradePromptMessage}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setUpgradePromptMessage(null)}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-[#11151C] border border-[#2A3341] text-xs font-semibold text-[#8A94A6] focus-ring"
+              >
+                Keyinroq
+              </button>
+              {canSettings ? (
+                <button
+                  type="button"
+                  onClick={handleUpgradePremium}
+                  disabled={isUpgradingPremium}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-[#4FD1C5] text-[#11151C] text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50 focus-ring"
+                >
+                  <Star className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{isUpgradingPremium ? 'Yuklanmoqda...' : "Premiumga o'tish"}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setUpgradePromptMessage(null)}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-[#4FD1C5] text-[#11151C] text-xs font-semibold focus-ring"
+                >
+                  Tushunarli
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

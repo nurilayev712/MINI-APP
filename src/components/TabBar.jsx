@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Gift, Megaphone, ShieldAlert, Settings } from 'lucide-react';
+import { LayoutDashboard, Gift, Megaphone, ShieldAlert, BarChart3, Settings } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useI18n } from '../hooks/useI18n';
 
@@ -11,6 +11,7 @@ export function TabBar({ activeTab, allowedTabs, onChangeTab, haptic }) {
     { id: 'giveaways', label: t('navGiveaways'), icon: Gift },
     { id: 'announcements', label: t('navAnnouncements'), icon: Megaphone },
     { id: 'moderation', label: t('navModeration'), icon: ShieldAlert },
+    { id: 'analytics', label: t('navAnalytics'), icon: BarChart3 },
     { id: 'settings', label: t('navSettings'), icon: Settings },
   ];
 
@@ -24,9 +25,9 @@ export function TabBar({ activeTab, allowedTabs, onChangeTab, haptic }) {
   return (
     <nav
       aria-label="Asosiy navigatsiya"
-      className="fixed bottom-0 left-0 right-0 z-40 bg-[#11151C]/95 backdrop-blur-md border-t border-[#2A3341] px-1.5 py-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))]"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-[#11151C]/95 backdrop-blur-md border-t border-[#2A3341] px-1 py-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))]"
     >
-      <div className="flex items-center justify-around max-w-lg mx-auto gap-1">
+      <div className="flex items-center justify-around max-w-lg mx-auto gap-0.5">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -37,7 +38,7 @@ export function TabBar({ activeTab, allowedTabs, onChangeTab, haptic }) {
               type="button"
               onClick={() => handleSelect(tab.id)}
               aria-current={isActive ? 'page' : undefined}
-              className="relative flex flex-col items-center justify-center py-1.5 px-1.5 rounded-xl min-w-[54px] flex-1 select-none focus-ring"
+              className="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl min-w-0 flex-1 select-none focus-ring"
             >
               {isActive && (
                 <motion.div
@@ -47,7 +48,7 @@ export function TabBar({ activeTab, allowedTabs, onChangeTab, haptic }) {
                 />
               )}
               <Icon
-                className={`w-5 h-5 relative z-10 transition-colors ${
+                className={`w-[19px] h-[19px] relative z-10 transition-colors ${
                   isActive ? 'text-[#4FD1C5]' : 'text-[#8A94A6]'
                 }`}
                 fill={isActive ? 'currentColor' : 'none'}
@@ -56,7 +57,7 @@ export function TabBar({ activeTab, allowedTabs, onChangeTab, haptic }) {
                 aria-hidden="true"
               />
               <span
-                className={`text-[11px] font-medium mt-1 relative z-10 truncate max-w-full ${
+                className={`text-[10px] font-medium mt-1 relative z-10 truncate max-w-full ${
                   isActive ? 'text-[#4FD1C5] font-semibold' : 'text-[#8A94A6]'
                 }`}
               >
