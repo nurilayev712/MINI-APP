@@ -1,7 +1,19 @@
-const API_BASE = (import.meta.env.VITE_BACKEND_API_URL || import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const RAW_VITE_BACKEND_API_URL = import.meta.env.VITE_BACKEND_API_URL;
+const API_BASE = (RAW_VITE_BACKEND_API_URL || import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 function getInitData() {
   return window.Telegram?.WebApp?.initData || '';
+}
+
+function buildDebugInfo(requestUrl, fetchError) {
+  return {
+    viteBackendApiUrl:
+      RAW_VITE_BACKEND_API_URL !== undefined && String(RAW_VITE_BACKEND_API_URL).trim() !== ''
+        ? String(RAW_VITE_BACKEND_API_URL)
+        : 'UNDEFINED',
+    requestUrl,
+    fetchError
+  };
 }
 
 async function request(endpoint, options = {}) {
@@ -15,17 +27,36 @@ async function request(endpoint, options = {}) {
     ...options.headers
   };
 
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers
-  });
+  const fullUrl = API_BASE ? `${API_BASE}${endpoint}` : `${window.location.origin}${endpoint}`;
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers
+    });
+  } catch (networkErr) {
+    const fetchError = `${networkErr.name || 'NetworkError'}: ${networkErr.message || 'Failed to fetch'} (possible CORS, offline backend, or timeout)`;
+    const debugInfo = buildDebugInfo(fullUrl, fetchError);
+    console.error('[API Debug]', debugInfo);
+    const err = new Error(networkErr.message || 'Network / CORS error');
+    err.debugInfo = debugInfo;
+    throw err;
+  }
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
+    const httpErrorSummary = `HTTP ${response.status} ${response.statusText || ''}`.trim() + (errorData.error ? ` — ${errorData.error}` : '');
+    const debugInfo = buildDebugInfo(fullUrl, httpErrorSummary);
+    console.error('[API Debug]', debugInfo);
+
     if (response.status === 404 && !API_BASE && window.location.hostname.endsWith('github.io')) {
-      throw new Error("Backend API manzili (VITE_BACKEND_API_URL) hali ulanmagan.");
+      const err = new Error("Backend API manzili (VITE_BACKEND_API_URL) hali ulanmagan.");
+      err.debugInfo = debugInfo;
+      throw err;
     }
     const err = new Error(errorData.error || `HTTP error ${response.status}`);
+    err.debugInfo = debugInfo;
     if (errorData.code) err.code = errorData.code;
     if (errorData.upgradeRequired) err.upgradeRequired = true;
     if (errorData.limitType) err.limitType = errorData.limitType;

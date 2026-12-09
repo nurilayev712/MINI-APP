@@ -63,6 +63,7 @@ function AppContent() {
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isRefreshingGroups, setIsRefreshingGroups] = useState(false);
   const [authError, setAuthError] = useState(null);
+  const [authDebug, setAuthDebug] = useState(null);
 
   const hasLoadedOnceRef = useRef(false);
 
@@ -145,6 +146,7 @@ function AppContent() {
       haptic?.selection();
     }
     setAuthError(null);
+    setAuthDebug(null);
 
     try {
       const data = await api.getMyGroups();
@@ -171,6 +173,7 @@ function AppContent() {
       }
     } catch (err) {
       setAuthError(err.message);
+      setAuthDebug(err.debugInfo || null);
       if (isManualRefresh) {
         showToast(err.message, 'error');
       }
@@ -483,6 +486,13 @@ function AppContent() {
             <ShieldAlert className="w-9 h-9 text-[#F2545B] mx-auto" aria-hidden="true" />
             <h2 className="text-base font-bold text-[#EDEFF3]">{t('errorOccurred')}</h2>
             <p className="text-xs text-[#8A94A6]">{authError}</p>
+            {authDebug && (
+              <div className="text-left rounded-xl bg-[#11151C] border border-[#2A3341] p-3 text-[11px] font-mono text-[#EDEFF3] space-y-1.5 break-all select-text">
+                <p>VITE_BACKEND_API_URL: {authDebug.viteBackendApiUrl}</p>
+                <p>URL fetched: {authDebug.requestUrl}</p>
+                <p>Error: {authDebug.fetchError}</p>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => fetchGroups({ isManualRefresh: true })}

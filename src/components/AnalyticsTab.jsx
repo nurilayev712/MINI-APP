@@ -257,7 +257,7 @@ export function AnalyticsTab({
                 haptic?.selection();
                 onChangeRange?.(d);
               }}
-              className={`px-2.5 py-1 rounded-lg transition-colors focus-ring ${
+              className={`px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 transition-colors focus-ring ${
                 rangeDays === d
                   ? 'bg-[#4FD1C5]/15 text-[#4FD1C5] font-semibold'
                   : 'text-[#8A94A6] hover:text-[#EDEFF3]'
