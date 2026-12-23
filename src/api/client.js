@@ -119,15 +119,24 @@ export const api = {
     body: JSON.stringify(data)
   }),
 
-  // Managers / Roles
+  // Managers / Admin Panel
   getManagers: (chatId) => request(`/api/managers/${chatId}`),
+  addManager: (chatId, payload) => request(`/api/managers/${chatId}/add`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  updateManagerRole: (chatId, userId, role) => request(`/api/managers/${chatId}/${userId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ role })
+  }),
   createManagerInvite: (chatId, role) => request(`/api/managers/${chatId}/invites`, {
     method: 'POST',
     body: JSON.stringify({ role })
   }),
-  removeManager: (chatId, userId) => request(`/api/managers/${chatId}/${userId}`, {
-    method: 'DELETE'
-  }),
+  removeManager: (chatId, userId, { demoteInTelegram = false } = {}) =>
+    request(`/api/managers/${chatId}/${userId}${demoteInTelegram ? '?demoteInTelegram=true' : ''}`, {
+      method: 'DELETE'
+    }),
 
   // Settings & Log Channel
   updateSettings: (chatId, data) => request(`/api/settings/${chatId}`, {

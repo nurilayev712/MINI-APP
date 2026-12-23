@@ -53,6 +53,7 @@ export function SettingsTab({
   onSaveSettings,
   onSaveWelcome,
   onUnlinkLogChannel,
+  onOpenAdminPanel,
   onCreateInvite,
   onRemoveManager,
   onUpgradePremium,
@@ -476,13 +477,23 @@ export function SettingsTab({
         )}
       </section>
 
-      {/* Part D: Delegated Managers ("Boshqaruvchilar" — owner only) */}
+      {/* Part D: Admin Panel & Delegated Managers (owner only) */}
       {isOwner && (
         <section className="flat-section divide-y divide-[#2A3341] overflow-hidden">
           <div className="p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#4FD1C5]" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-[#EDEFF3]">Boshqaruvchilar</h2>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#4FD1C5]" aria-hidden="true" />
+                <h2 className="text-sm font-semibold text-[#EDEFF3]">Admin panel ({managers.length})</h2>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenAdminPanel}
+                className="px-3 py-1.5 rounded-xl bg-[#4FD1C5] text-[#11151C] text-xs font-semibold flex items-center gap-1.5 focus-ring"
+              >
+                <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Admin qo'shish</span>
+              </button>
             </div>
 
             <div className="space-y-2">

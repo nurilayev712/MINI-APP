@@ -15,6 +15,7 @@ import { SettingsTab } from './components/SettingsTab';
 import { CreateGiveawayModal } from './components/CreateGiveawayModal';
 import { QuickModModal } from './components/QuickModModal';
 import { ParticipantsModal } from './components/ParticipantsModal';
+import { AdminPanelModal } from './components/AdminPanelModal';
 import { Toast } from './components/Toast';
 
 function LoadingSkeleton() {
@@ -69,6 +70,7 @@ function AppContent() {
   const [isCreateGiveawayOpen, setIsCreateGiveawayOpen] = useState(false);
   const [editingGiveaway, setEditingGiveaway] = useState(null);
   const [isQuickModOpen, setIsQuickModOpen] = useState(false);
+  const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
   const [viewingParticipantsGw, setViewingParticipantsGw] = useState(null);
   const [participantsList, setParticipantsList] = useState([]);
   const [isLoadingParticipants, setIsLoadingParticipants] = useState(false);
@@ -192,18 +194,19 @@ function AppContent() {
   }, [selectedChat?.id, selectedChat?.myRole, fetchChatData]);
 
   useEffect(() => {
-    const isAnyModalOpen = isCreateGiveawayOpen || isQuickModOpen || Boolean(viewingParticipantsGw);
+    const isAnyModalOpen = isCreateGiveawayOpen || isQuickModOpen || isAdminPanelOpen || Boolean(viewingParticipantsGw);
 
     if (isAnyModalOpen) {
       showBackButton(() => {
         setIsCreateGiveawayOpen(false);
         setIsQuickModOpen(false);
+        setIsAdminPanelOpen(false);
         setViewingParticipantsGw(null);
       });
     } else {
       hideBackButton();
     }
-  }, [isCreateGiveawayOpen, isQuickModOpen, viewingParticipantsGw, showBackButton, hideBackButton]);
+  }, [isCreateGiveawayOpen, isQuickModOpen, isAdminPanelOpen, viewingParticipantsGw, showBackButton, hideBackButton]);
 
   useEffect(() => {
     if (selectedChat && activeTab === 'giveaways' && !isCreateGiveawayOpen) {
@@ -446,13 +449,49 @@ function AppContent() {
     }
   };
 
-  const handleRemoveManager = async (userId) => {
-    if (!selectedChat?.id) return;
+  const handleAddAdmin = async (payload) => {
+    if (!selectedChat?.id) return null;
     try {
-      await api.removeManager(selectedChat.id, userId);
+      const res = await api.addManager(selectedChat.id, payload);
       const refreshed = await api.getManagers(selectedChat.id).catch(() => null);
       if (refreshed) setManagersData(refreshed);
-      showToast('Boshqaruvchi olib tashlandi', 'success');
+      showToast(
+        res.promotedInTelegram
+          ? 'Foydalanuvchi Telegram va panel admini qilindi!'
+          : 'Foydalanuvchi Mini App admini qilindi!',
+        'success'
+      );
+      return res;
+    } catch (err) {
+      showToast(err.message, 'error');
+      throw err;
+    }
+  };
+
+  const handleUpdateAdminRole = async (userId, role) => {
+    if (!selectedChat?.id) return null;
+    try {
+      await api.updateManagerRole(selectedChat.id, userId, role);
+      const refreshed = await api.getManagers(selectedChat.id).catch(() => null);
+      if (refreshed) setManagersData(refreshed);
+      showToast('Admin roli yangilandi', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleRemoveManager = async (userId, opts = {}) => {
+    if (!selectedChat?.id) return;
+    try {
+      await api.removeManager(selectedChat.id, userId, opts);
+      const refreshed = await api.getManagers(selectedChat.id).catch(() => null);
+      if (refreshed) setManagersData(refreshed);
+      showToast(
+        opts.demoteInTelegram
+          ? 'Admin Telegram va paneldan olib tashlandi'
+          : 'Boshqaruvchi olib tashlandi',
+        'success'
+      );
     } catch (err) {
       showToast(err.message, 'error');
       throw err;
@@ -519,11 +558,13 @@ function AppContent() {
                 moderationLogs={moderationLogs}
                 canGiveaway={canGiveaway}
                 canModerate={canModerate}
+                isOwner={isOwner}
                 onOpenCreateGiveaway={() => {
                   setEditingGiveaway(null);
                   setIsCreateGiveawayOpen(true);
                 }}
                 onOpenQuickMod={() => setIsQuickModOpen(true)}
+                onOpenAdminPanel={() => setIsAdminPanelOpen(true)}
                 onNavigateTab={(tab) => setActiveTab(tab)}
               />
             )}
@@ -590,6 +631,7 @@ function AppContent() {
                 onSaveSettings={handleSaveSettings}
                 onSaveWelcome={handleSaveWelcome}
                 onUnlinkLogChannel={handleUnlinkLogChannel}
+                onOpenAdminPanel={() => setIsAdminPanelOpen(true)}
                 onCreateInvite={handleCreateInvite}
                 onRemoveManager={handleRemoveManager}
                 onUpgradePremium={handleUpgradePremium}
@@ -634,6 +676,18 @@ function AppContent() {
         giveaway={viewingParticipantsGw}
         participants={participantsList}
         isLoading={isLoadingParticipants}
+      />
+
+      <AdminPanelModal
+        isOpen={isAdminPanelOpen}
+        onClose={() => setIsAdminPanelOpen(false)}
+        chat={selectedChat}
+        managersData={managersData}
+        onAddAdmin={handleAddAdmin}
+        onUpdateRole={handleUpdateAdminRole}
+        onRemoveManager={handleRemoveManager}
+        onCreateInvite={handleCreateInvite}
+        haptic={haptic}
       />
 
       {upgradePromptMessage && (

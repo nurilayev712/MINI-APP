@@ -7,7 +7,8 @@ import {
   UserX,
   Sliders,
   CheckCircle2,
-  Trophy
+  Trophy,
+  UserPlus
 } from 'lucide-react';
 import { useI18n } from '../hooks/useI18n';
 
@@ -28,8 +29,10 @@ export function DashboardTab({
   moderationLogs,
   canGiveaway,
   canModerate,
+  isOwner = false,
   onOpenCreateGiveaway,
   onOpenQuickMod,
+  onOpenAdminPanel,
   onNavigateTab
 }) {
   const { t } = useI18n();
@@ -142,7 +145,7 @@ export function DashboardTab({
         <h2 className="text-sm font-semibold text-[#EDEFF3] px-0.5">
           {t('quickActions')}
         </h2>
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5">
           {canGiveaway && (
             <button
               type="button"
@@ -152,6 +155,19 @@ export function DashboardTab({
               <Gift className="w-5 h-5 mb-1.5" aria-hidden="true" />
               <span className="text-xs font-semibold leading-tight">
                 {t('newGiveaway')}
+              </span>
+            </button>
+          )}
+
+          {isOwner && (
+            <button
+              type="button"
+              onClick={onOpenAdminPanel}
+              className="flex flex-col items-center justify-center p-3.5 rounded-[14px] bg-[#1A212C] border border-[#4FD1C5]/40 text-[#EDEFF3] hover:border-[#4FD1C5] text-center active:scale-95 transition-transform focus-ring"
+            >
+              <UserPlus className="w-5 h-5 text-[#4FD1C5] mb-1.5" aria-hidden="true" />
+              <span className="text-xs font-semibold leading-tight">
+                Admin panel
               </span>
             </button>
           )}
