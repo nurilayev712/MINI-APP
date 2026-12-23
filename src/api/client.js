@@ -125,6 +125,10 @@ export const api = {
     method: 'POST',
     body: JSON.stringify(payload)
   }),
+  updateManager: (chatId, userId, payload) => request(`/api/managers/${chatId}/${userId}`, {
+    method: 'PUT',
+    body: JSON.stringify(typeof payload === 'string' ? { role: payload } : payload)
+  }),
   updateManagerRole: (chatId, userId, role) => request(`/api/managers/${chatId}/${userId}`, {
     method: 'PUT',
     body: JSON.stringify({ role })
@@ -132,6 +136,9 @@ export const api = {
   createManagerInvite: (chatId, role) => request(`/api/managers/${chatId}/invites`, {
     method: 'POST',
     body: JSON.stringify({ role })
+  }),
+  revokeManagerInvite: (chatId, inviteId) => request(`/api/managers/${chatId}/invites/${inviteId}`, {
+    method: 'DELETE'
   }),
   removeManager: (chatId, userId, { demoteInTelegram = false } = {}) =>
     request(`/api/managers/${chatId}/${userId}${demoteInTelegram ? '?demoteInTelegram=true' : ''}`, {

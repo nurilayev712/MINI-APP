@@ -468,13 +468,31 @@ function AppContent() {
     }
   };
 
-  const handleUpdateAdminRole = async (userId, role) => {
+  const handleUpdateManager = async (userId, payload) => {
     if (!selectedChat?.id) return null;
     try {
-      await api.updateManagerRole(selectedChat.id, userId, role);
+      const res = await api.updateManager(selectedChat.id, userId, payload);
       const refreshed = await api.getManagers(selectedChat.id).catch(() => null);
       if (refreshed) setManagersData(refreshed);
-      showToast('Admin roli yangilandi', 'success');
+      if (res.customTitleWarning) {
+        showToast(res.customTitleWarning, 'warning');
+      } else {
+        showToast(res.telegramUpdated ? 'Telegram huquqlari va rol yangilandi' : 'Admin roli yangilandi', 'success');
+      }
+      return res;
+    } catch (err) {
+      showToast(err.message, 'error');
+      throw err;
+    }
+  };
+
+  const handleRevokeInvite = async (inviteId) => {
+    if (!selectedChat?.id) return;
+    try {
+      await api.revokeManagerInvite(selectedChat.id, inviteId);
+      const refreshed = await api.getManagers(selectedChat.id).catch(() => null);
+      if (refreshed) setManagersData(refreshed);
+      showToast('Taklif havolasi bekor qilindi', 'success');
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -684,9 +702,10 @@ function AppContent() {
         chat={selectedChat}
         managersData={managersData}
         onAddAdmin={handleAddAdmin}
-        onUpdateRole={handleUpdateAdminRole}
+        onUpdateManager={handleUpdateManager}
         onRemoveManager={handleRemoveManager}
         onCreateInvite={handleCreateInvite}
+        onRevokeInvite={handleRevokeInvite}
         haptic={haptic}
       />
 
