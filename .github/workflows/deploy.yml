@@ -30,7 +30,7 @@ jobs:
 
       - name: Build Mini App
         env:
-          VITE_BACKEND_API_URL: ${{ vars.VITE_BACKEND_API_URL }}
+          VITE_BACKEND_API_URL: ${{ vars.VITE_BACKEND_API_URL || 'https://api-bot-production-0c11f7e3.up.railway.app' }}
         run: npm run build
 
       - name: Upload artifact
