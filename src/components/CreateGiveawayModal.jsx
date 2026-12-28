@@ -22,6 +22,7 @@ export function CreateGiveawayModal({
 
   const [prize, setPrize] = useState('');
   const [winnersCount, setWinnersCount] = useState(1);
+  const [maxParticipants, setMaxParticipants] = useState('');
   const [durationMinutes, setDurationMinutes] = useState(1440);
   const [requiredChannels, setRequiredChannels] = useState('');
   const [startMode, setStartMode] = useState('now');
@@ -37,6 +38,7 @@ export function CreateGiveawayModal({
       if (initialData) {
         setPrize(initialData.prize || '');
         setWinnersCount(initialData.winnersCount || 1);
+        setMaxParticipants(initialData.maxParticipants ? String(initialData.maxParticipants) : '');
         setDurationMinutes(Math.max(1, initialData.durationMinutes || 1440));
         setRequiredChannels(initialData.requiredChannels || '');
         if (initialData.status === 'SCHEDULED' && initialData.scheduledStartAt) {
@@ -51,6 +53,7 @@ export function CreateGiveawayModal({
       } else {
         setPrize('');
         setWinnersCount(1);
+        setMaxParticipants('');
         setDurationMinutes(1440);
         setRequiredChannels('');
         setStartMode('now');
@@ -102,6 +105,7 @@ export function CreateGiveawayModal({
       const payload = {
         prize: prize.trim(),
         winnersCount: Math.max(1, Number(winnersCount) || 1),
+        maxParticipants: maxParticipants && parseInt(maxParticipants, 10) > 0 ? parseInt(maxParticipants, 10) : null,
         durationMinutes: mins,
         requiredChannels: requiredChannels.trim() || undefined,
         scheduledStartAt: scheduledIso,
@@ -183,17 +187,60 @@ export function CreateGiveawayModal({
 
             <div>
               <label htmlFor="gw-prize" className="text-xs font-semibold text-[#EDEFF3] block mb-1.5">
-                {t('prize')} *
+                {t('prize')} * (har bir qator 💎 bilan chiqadi)
               </label>
-              <input
+              <textarea
                 id="gw-prize"
-                type="text"
+                rows={3}
                 required
                 value={prize}
                 onChange={(e) => setPrize(e.target.value)}
-                placeholder={t('prizePlaceholder')}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#11151C] border border-[#2A3341] text-[#EDEFF3] text-sm placeholder:text-[#8A94A6]/70 focus-ring"
+                placeholder={"Masalan:\nCPM1 FULL AKKAUNT\nCPM2 FULL AKKAUNT"}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#11151C] border border-[#2A3341] text-[#EDEFF3] text-sm placeholder:text-[#8A94A6]/70 focus-ring resize-y"
               />
+            </div>
+
+            <div>
+              <label htmlFor="gw-max-participants" className="text-xs font-semibold text-[#EDEFF3] block mb-1.5">
+                Nechta odamda stop bo&apos;lsin (ixtiyoriy)
+              </label>
+              <div className="space-y-1.5">
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[
+                    { label: 'Cheksiz', val: '' },
+                    { label: '50 ta', val: '50' },
+                    { label: '75 ta', val: '75' },
+                    { label: '100 ta', val: '100' },
+                    { label: '200 ta', val: '200' }
+                  ].map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() => {
+                        haptic?.selection();
+                        setMaxParticipants(p.val);
+                      }}
+                      className={`py-1.5 rounded-xl text-xs font-medium border transition-colors text-center focus-ring ${
+                        maxParticipants === p.val
+                          ? 'bg-[#4FD1C5]/15 border-[#4FD1C5] text-[#4FD1C5] font-semibold'
+                          : 'bg-[#11151C] border-[#2A3341] text-[#8A94A6] hover:text-[#EDEFF3]'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  id="gw-max-participants"
+                  type="number"
+                  min="1"
+                  max="100000"
+                  value={maxParticipants}
+                  onChange={(e) => setMaxParticipants(e.target.value)}
+                  placeholder="Masalan: 75 (bo'sh qoldirsangiz faqat vaqt bo'yicha tugaydi)"
+                  className="w-full px-3.5 py-2 rounded-xl bg-[#11151C] border border-[#2A3341] text-[#EDEFF3] text-xs placeholder:text-[#8A94A6]/70 focus-ring"
+                />
+              </div>
             </div>
 
             <div>

@@ -76,7 +76,9 @@ function GiveawayItemContent({
             </span>
             <span className="inline-flex items-center gap-1">
               <Users className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="font-display font-semibold text-[#EDEFF3]">{participantCount}</span>
+              <span className="font-display font-semibold text-[#EDEFF3]">
+                {participantCount}{gw.maxParticipants ? `/${gw.maxParticipants}` : ''}
+              </span>
               <span>{t('participants').toLowerCase()}</span>
             </span>
           </div>
