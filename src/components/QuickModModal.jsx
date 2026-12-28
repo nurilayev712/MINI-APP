@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, UserX, Flame } from 'lucide-react';
+import { X, UserX, Flame, AlertCircle } from 'lucide-react';
 import { useI18n } from '../hooks/useI18n';
 
 export function QuickModModal({ isOpen, onClose, onSubmit, haptic }) {
@@ -11,11 +11,13 @@ export function QuickModModal({ isOpen, onClose, onSubmit, haptic }) {
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [reason, setReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
     if (!targetUser.trim()) return;
 
     haptic?.impact('heavy');
@@ -30,8 +32,9 @@ export function QuickModModal({ isOpen, onClose, onSubmit, haptic }) {
       setTargetUser('');
       setReason('');
       onClose();
-    } catch (e) {
+    } catch (err) {
       haptic?.notification('error');
+      setFormError(err?.message || 'Amalni bajarishda xatolik');
     } finally {
       setIsSubmitting(false);
     }
@@ -79,6 +82,15 @@ export function QuickModModal({ isOpen, onClose, onSubmit, haptic }) {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+            {formError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 p-3 rounded-xl bg-[#F2545B]/12 border border-[#F2545B]/40 text-xs text-[#F2545B]"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span className="leading-relaxed">{formError}</span>
+              </div>
+            )}
             <div>
               <label htmlFor="mod-target" className="text-xs font-semibold text-[#EDEFF3] block mb-1.5">
                 Foydalanuvchi (@username yoki ID) *

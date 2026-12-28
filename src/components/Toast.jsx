@@ -25,7 +25,7 @@ export function Toast({ toast, onClose }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -16 }}
         transition={{ duration: 0.18 }}
-        className={`fixed top-4 left-4 right-4 max-w-lg mx-auto z-50 flex items-center justify-between p-3.5 rounded-2xl bg-[#1A212C] border ${borderColors[toast.type] || 'border-[#2A3341]'}`}
+        className={`fixed top-4 left-4 right-4 max-w-lg mx-auto z-[80] flex items-center justify-between p-3.5 rounded-2xl bg-[#1A212C] border ${borderColors[toast.type] || 'border-[#2A3341]'}`}
       >
         <div className="flex items-center gap-3 min-w-0">
           {icons[toast.type] || icons.success}

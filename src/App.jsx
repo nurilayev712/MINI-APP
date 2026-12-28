@@ -233,7 +233,7 @@ function AppContent() {
     } else {
       hideMainButton();
     }
-  }, [selectedChat, activeTab, isCreateGiveawayOpen, showMainButton, hideMainButton, t]);
+  }, [selectedChat, activeTab, isCreateGiveawayOpen, isBotAdminOpen, showMainButton, hideMainButton, t]);
 
   const handleSaveGiveaway = async (payload, editId) => {
     if (!selectedChat?.id) return;
@@ -712,6 +712,7 @@ function AppContent() {
         }}
         onSubmit={handleSaveGiveaway}
         initialData={editingGiveaway}
+        availableChannels={chats}
         haptic={haptic}
       />
 

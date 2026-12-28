@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Gift, Sparkles, CalendarClock, Repeat } from 'lucide-react';
+import { X, Gift, Sparkles, CalendarClock, Repeat, AlertCircle } from 'lucide-react';
 import { useI18n } from '../hooks/useI18n';
 
 function toLocalDateTimeInput(dateValue) {
@@ -9,26 +9,35 @@ function toLocalDateTimeInput(dateValue) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function CreateGiveawayModal({ isOpen, onClose, onSubmit, initialData = null, haptic }) {
+export function CreateGiveawayModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  initialData = null,
+  availableChannels = [],
+  haptic
+}) {
   const { t } = useI18n();
   const isEditMode = Boolean(initialData?.id);
 
   const [prize, setPrize] = useState('');
   const [winnersCount, setWinnersCount] = useState(1);
-  const [durationHours, setDurationHours] = useState(24);
+  const [durationMinutes, setDurationMinutes] = useState(1440);
   const [requiredChannels, setRequiredChannels] = useState('');
   const [startMode, setStartMode] = useState('now');
   const [scheduledAt, setScheduledAt] = useState(() => toLocalDateTimeInput());
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurrenceIntervalDays, setRecurrenceIntervalDays] = useState(7);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
+      setFormError('');
       if (initialData) {
         setPrize(initialData.prize || '');
         setWinnersCount(initialData.winnersCount || 1);
-        setDurationHours(Math.max(1, Math.round((initialData.durationMinutes || 1440) / 60)));
+        setDurationMinutes(Math.max(1, initialData.durationMinutes || 1440));
         setRequiredChannels(initialData.requiredChannels || '');
         if (initialData.status === 'SCHEDULED' && initialData.scheduledStartAt) {
           setStartMode('schedule');
@@ -42,7 +51,7 @@ export function CreateGiveawayModal({ isOpen, onClose, onSubmit, initialData = n
       } else {
         setPrize('');
         setWinnersCount(1);
-        setDurationHours(24);
+        setDurationMinutes(1440);
         setRequiredChannels('');
         setStartMode('now');
         setScheduledAt(toLocalDateTimeInput());
@@ -54,19 +63,48 @@ export function CreateGiveawayModal({ isOpen, onClose, onSubmit, initialData = n
 
   if (!isOpen) return null;
 
+  const toggleChannelToken = (token) => {
+    haptic?.selection();
+    const parts = requiredChannels
+      .split(/[,\n]+/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    const exists = parts.some(p => p.toLowerCase() === token.toLowerCase());
+    const next = exists
+      ? parts.filter(p => p.toLowerCase() !== token.toLowerCase())
+      : [...parts, token];
+    setRequiredChannels(next.join(', '));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!prize.trim()) return;
+    setFormError('');
+    if (!prize.trim()) {
+      setFormError('Sovrin nomini kiriting');
+      return;
+    }
+
+    let scheduledIso = null;
+    if (startMode === 'schedule') {
+      const parsedDate = new Date(scheduledAt);
+      if (!scheduledAt || Number.isNaN(parsedDate.getTime())) {
+        setFormError("Boshlanish vaqti noto'g'ri tanlangan");
+        return;
+      }
+      scheduledIso = parsedDate.toISOString();
+    }
+
+    const mins = Math.max(1, parseInt(durationMinutes, 10) || 1440);
 
     haptic?.impact('medium');
     setIsSubmitting(true);
     try {
       const payload = {
         prize: prize.trim(),
-        winnersCount: Number(winnersCount),
-        durationHours: Number(durationHours),
+        winnersCount: Math.max(1, Number(winnersCount) || 1),
+        durationMinutes: mins,
         requiredChannels: requiredChannels.trim() || undefined,
-        scheduledStartAt: startMode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
+        scheduledStartAt: scheduledIso,
         isRecurring,
         recurrenceIntervalDays: isRecurring ? Math.max(1, Number(recurrenceIntervalDays) || 7) : null
       };
@@ -75,17 +113,19 @@ export function CreateGiveawayModal({ isOpen, onClose, onSubmit, initialData = n
       onClose();
     } catch (err) {
       haptic?.notification('error');
+      setFormError(err?.message || 'Konkurs yaratishda xatolik yuz berdi');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const durationPresets = [
-    { label: '1 soat', hours: 1 },
-    { label: '6 soat', hours: 6 },
-    { label: '24 soat', hours: 24 },
-    { label: '3 kun', hours: 72 },
-    { label: '7 kun', hours: 168 }
+    { label: '15 daq', minutes: 15 },
+    { label: '1 soat', minutes: 60 },
+    { label: '6 soat', minutes: 360 },
+    { label: '24 soat', minutes: 1440 },
+    { label: '3 kun', minutes: 4320 },
+    { label: '7 kun', minutes: 10080 }
   ];
 
   const intervalPresets = [
@@ -94,6 +134,11 @@ export function CreateGiveawayModal({ isOpen, onClose, onSubmit, initialData = n
     { label: '1 hafta', days: 7 },
     { label: '1 oy', days: 30 }
   ];
+
+  const currentTokens = requiredChannels
+    .split(/[,\n]+/)
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean);
 
   return (
     <AnimatePresence>
@@ -126,6 +171,16 @@ export function CreateGiveawayModal({ isOpen, onClose, onSubmit, initialData = n
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+            {formError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 p-3 rounded-xl bg-[#F2545B]/12 border border-[#F2545B]/40 text-xs text-[#F2545B]"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span className="leading-relaxed">{formError}</span>
+              </div>
+            )}
+
             <div>
               <label htmlFor="gw-prize" className="text-xs font-semibold text-[#EDEFF3] block mb-1.5">
                 {t('prize')} *
@@ -174,21 +229,21 @@ export function CreateGiveawayModal({ isOpen, onClose, onSubmit, initialData = n
               </div>
             </div>
 
-            <div>
-              <span className="text-xs font-semibold text-[#EDEFF3] block mb-1.5">
-                {t('durationHours')}
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-[#EDEFF3] block">
+                Davomiyligi
               </span>
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5">
                 {durationPresets.map((preset) => (
                   <button
-                    key={preset.hours}
+                    key={preset.minutes}
                     type="button"
                     onClick={() => {
                       haptic?.selection();
-                      setDurationHours(preset.hours);
+                      setDurationMinutes(preset.minutes);
                     }}
                     className={`py-2 rounded-xl text-xs font-medium border transition-colors text-center focus-ring ${
-                      durationHours === preset.hours
+                      durationMinutes === preset.minutes
                         ? 'bg-[#4FD1C5]/15 border-[#4FD1C5] text-[#4FD1C5] font-semibold'
                         : 'bg-[#11151C] border-[#2A3341] text-[#8A94A6] hover:text-[#EDEFF3]'
                     }`}
@@ -196,6 +251,21 @@ export function CreateGiveawayModal({ isOpen, onClose, onSubmit, initialData = n
                     {preset.label}
                   </button>
                 ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <label htmlFor="gw-duration-mins" className="text-xs text-[#8A94A6]">
+                  Yoki daqiqada:
+                </label>
+                <input
+                  id="gw-duration-mins"
+                  type="number"
+                  min="1"
+                  max="525600"
+                  value={durationMinutes}
+                  onChange={(e) => setDurationMinutes(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                  className="w-24 text-center py-1.5 rounded-lg bg-[#11151C] border border-[#2A3341] text-[#EDEFF3] font-display text-xs font-bold focus-ring"
+                />
+                <span className="text-xs text-[#8A94A6]">daqiqa</span>
               </div>
             </div>
 
@@ -297,8 +367,8 @@ export function CreateGiveawayModal({ isOpen, onClose, onSubmit, initialData = n
               )}
             </div>
 
-            <div>
-              <label htmlFor="gw-channels" className="text-xs font-semibold text-[#EDEFF3] block mb-1.5">
+            <div className="space-y-2">
+              <label htmlFor="gw-channels" className="text-xs font-semibold text-[#EDEFF3] block">
                 {t('requiredChannels')} (ixtiyoriy)
               </label>
               <input
@@ -306,10 +376,33 @@ export function CreateGiveawayModal({ isOpen, onClose, onSubmit, initialData = n
                 type="text"
                 value={requiredChannels}
                 onChange={(e) => setRequiredChannels(e.target.value)}
-                placeholder="@kanal1, @kanal2"
+                placeholder="@kanal1, @kanal2 yoki -100..."
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#11151C] border border-[#2A3341] text-[#EDEFF3] text-sm placeholder:text-[#8A94A6]/70 focus-ring"
               />
-              <p className="text-xs text-[#8A94A6] mt-1">
+              {availableChannels.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {availableChannels.map((c) => {
+                    const token = String(c.id);
+                    const isPicked = currentTokens.includes(token.toLowerCase());
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => toggleChannelToken(token)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors focus-ring ${
+                          isPicked
+                            ? 'bg-[#4FD1C5]/15 border-[#4FD1C5] text-[#4FD1C5]'
+                            : 'bg-[#11151C] border-[#2A3341] text-[#8A94A6] hover:text-[#EDEFF3]'
+                        }`}
+                      >
+                        {isPicked ? '✓ ' : '+ '}
+                        {c.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <p className="text-xs text-[#8A94A6]">
                 {t('requiredChannelsHint')}
               </p>
             </div>
