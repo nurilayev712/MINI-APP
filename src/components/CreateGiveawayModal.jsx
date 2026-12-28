@@ -239,7 +239,7 @@ export function CreateGiveawayModal({
 
             <div>
               <label htmlFor="gw-prize" className="text-xs font-semibold text-[#EDEFF3] block mb-1.5">
-                {t('prize')} * (har bir qator 💎 bilan chiqadi)
+                {t('prize')} *
               </label>
               <textarea
                 id="gw-prize"
@@ -247,7 +247,7 @@ export function CreateGiveawayModal({
                 required
                 value={prize}
                 onChange={(e) => setPrize(e.target.value)}
-                placeholder={"Masalan:\nCPM1 FULL AKKAUNT\nCPM2 FULL AKKAUNT"}
+                placeholder="Sovrin matnini yozing..."
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#11151C] border border-[#2A3341] text-[#EDEFF3] text-sm placeholder:text-[#8A94A6]/70 focus-ring resize-y"
               />
             </div>
