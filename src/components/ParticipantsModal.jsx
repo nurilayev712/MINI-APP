@@ -66,9 +66,16 @@ export function ParticipantsModal({ isOpen, onClose, giveaway, participants, isL
                       </p>
                     </div>
                   </div>
-                  <span className="text-xs text-[#8A94A6] shrink-0 tabular-nums">
-                    {new Date(p.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {(p.tickets || 1) > 1 && (
+                      <span className="px-2 py-0.5 rounded-md bg-[#4FD1C5]/15 text-[#4FD1C5] font-display text-xs font-semibold">
+                        {p.tickets} bilet
+                      </span>
+                    )}
+                    <span className="text-xs text-[#8A94A6] tabular-nums">
+                      {new Date(p.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
                 </div>
               ))
             )}

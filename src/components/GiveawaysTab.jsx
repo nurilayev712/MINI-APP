@@ -10,7 +10,11 @@ import {
   Link2,
   CalendarClock,
   Repeat,
-  Pencil
+  Pencil,
+  Ticket,
+  Zap,
+  ShieldCheck,
+  CheckCircle2
 } from 'lucide-react';
 import { useI18n } from '../hooks/useI18n';
 
@@ -51,6 +55,7 @@ function GiveawayItemContent({
   onDrawWinners,
   onReRollWinner,
   onCancelGiveaway,
+  onClaimPrize,
   onViewParticipants
 }) {
   let winnersList = [];
@@ -96,6 +101,29 @@ function GiveawayItemContent({
         </div>
       </div>
 
+      {(gw.referralEnabled || gw.requireBoost || gw.antiFakeEnabled || gw.photoUrl) && (
+        <div className="flex flex-wrap gap-1.5">
+          {gw.referralEnabled && (
+            <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[#4FD1C5]/12 text-[#4FD1C5]">
+              <Ticket className="w-3 h-3" aria-hidden="true" />
+              Referal
+            </span>
+          )}
+          {gw.requireBoost && (
+            <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[#F5B544]/12 text-[#F5B544]">
+              <Zap className="w-3 h-3" aria-hidden="true" />
+              Boost sharti
+            </span>
+          )}
+          {gw.antiFakeEnabled && (
+            <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[#34D399]/12 text-[#34D399]">
+              <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+              Anti-fake
+            </span>
+          )}
+        </div>
+      )}
+
       {gw.status === 'SCHEDULED' && gw.scheduledStartAt && (
         <div className="flex items-center gap-2 text-xs text-[#F5B544]">
           <CalendarClock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -118,18 +146,34 @@ function GiveawayItemContent({
       )}
 
       {gw.status === 'COMPLETED' && winnersList.length > 0 && (
-        <div className="p-2.5 rounded-xl bg-[#11151C] border border-[#2A3341] space-y-1.5">
+        <div className="p-2.5 rounded-xl bg-[#11151C] border border-[#2A3341] space-y-2">
           <span className="text-xs font-medium text-[#8A94A6] block">
             {t('winnersList')}
           </span>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="space-y-1.5">
             {winnersList.map((w, i) => (
-              <span
-                key={i}
-                className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-lg bg-[#34D399]/12 text-[#34D399] border border-[#34D399]/25"
-              >
-                {w.username ? `@${w.username}` : (w.firstName || `User ${w.userId}`)}
-              </span>
+              <div key={i} className="flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-medium px-2 py-0.5 rounded-lg bg-[#34D399]/12 text-[#34D399] border border-[#34D399]/25 truncate">
+                  <span>{w.username ? `@${w.username}` : (w.firstName || `User ${w.userId}`)}</span>
+                  {w.claimCode && <span className="text-[#8A94A6] font-mono">#{w.claimCode}</span>}
+                </span>
+                {w.claimed ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[#34D399] font-semibold shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    Berildi
+                  </span>
+                ) : (
+                  onClaimPrize && (
+                    <button
+                      type="button"
+                      onClick={() => onClaimPrize(gw.id, w.userId, w.claimCode)}
+                      className="px-2 py-0.5 rounded-md bg-[#4FD1C5]/15 text-[#4FD1C5] text-[11px] font-semibold shrink-0 focus-ring"
+                    >
+                      Sovrin berildi
+                    </button>
+                  )
+                )}
+              </div>
             ))}
           </div>
         </div>
@@ -208,6 +252,7 @@ export function GiveawaysTab({
   onDrawWinners,
   onReRollWinner,
   onCancelGiveaway,
+  onClaimPrize,
   onViewParticipants
 }) {
   const { t } = useI18n();
@@ -305,6 +350,7 @@ export function GiveawaysTab({
                 onDrawWinners={onDrawWinners}
                 onReRollWinner={onReRollWinner}
                 onCancelGiveaway={onCancelGiveaway}
+                onClaimPrize={onClaimPrize}
                 onViewParticipants={onViewParticipants}
               />
             </div>
@@ -322,6 +368,7 @@ export function GiveawaysTab({
                 onDrawWinners={onDrawWinners}
                 onReRollWinner={onReRollWinner}
                 onCancelGiveaway={onCancelGiveaway}
+                onClaimPrize={onClaimPrize}
                 onViewParticipants={onViewParticipants}
               />
             </div>

@@ -313,6 +313,17 @@ function AppContent() {
     }
   };
 
+  const handleClaimPrize = async (giveawayId, winnerUserId, claimCode) => {
+    haptic?.impact('light');
+    try {
+      await api.claimGiveawayPrize(giveawayId, { winnerUserId, claimCode });
+      await fetchChatData(selectedChat.id, myRole);
+      showToast('Sovrin topshirilgani belgilandi!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
   const handleViewParticipants = async (gw) => {
     setViewingParticipantsGw(gw);
     setIsLoadingParticipants(true);
@@ -635,6 +646,7 @@ function AppContent() {
                 onDrawWinners={handleDrawWinners}
                 onReRollWinner={handleReRollWinner}
                 onCancelGiveaway={handleCancelGiveaway}
+                onClaimPrize={handleClaimPrize}
                 onViewParticipants={handleViewParticipants}
               />
             )}

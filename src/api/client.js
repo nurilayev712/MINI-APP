@@ -89,6 +89,10 @@ export const api = {
     body: JSON.stringify({ oldWinnerId })
   }),
   cancelGiveaway: (id) => request(`/api/giveaways/${id}/cancel`, { method: 'POST' }),
+  claimGiveawayPrize: (id, data) => request(`/api/giveaways/${id}/claim`, {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
   getParticipants: (id) => request(`/api/giveaways/${id}/participants`),
 
   // Announcements / Broadcast

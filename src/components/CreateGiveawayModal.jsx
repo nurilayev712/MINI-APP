@@ -1,6 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Gift, Sparkles, CalendarClock, Repeat, AlertCircle } from 'lucide-react';
+import {
+  X,
+  Gift,
+  Sparkles,
+  CalendarClock,
+  Repeat,
+  AlertCircle,
+  ImagePlus,
+  Ticket,
+  Zap,
+  ShieldCheck,
+  Trash2
+} from 'lucide-react';
 import { useI18n } from '../hooks/useI18n';
 
 function toLocalDateTimeInput(dateValue) {
@@ -23,6 +35,12 @@ export function CreateGiveawayModal({
   const [prize, setPrize] = useState('');
   const [winnersCount, setWinnersCount] = useState(1);
   const [maxParticipants, setMaxParticipants] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [referralEnabled, setReferralEnabled] = useState(false);
+  const [maxTicketsPerUser, setMaxTicketsPerUser] = useState(10);
+  const [requireBoost, setRequireBoost] = useState(false);
+  const [boostChannels, setBoostChannels] = useState('');
+  const [antiFakeEnabled, setAntiFakeEnabled] = useState(false);
   const [durationMinutes, setDurationMinutes] = useState(1440);
   const [requiredChannels, setRequiredChannels] = useState('');
   const [startMode, setStartMode] = useState('now');
@@ -31,6 +49,7 @@ export function CreateGiveawayModal({
   const [recurrenceIntervalDays, setRecurrenceIntervalDays] = useState(7);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const fileRef = useRef(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -39,6 +58,12 @@ export function CreateGiveawayModal({
         setPrize(initialData.prize || '');
         setWinnersCount(initialData.winnersCount || 1);
         setMaxParticipants(initialData.maxParticipants ? String(initialData.maxParticipants) : '');
+        setPhotoUrl(initialData.photoUrl || '');
+        setReferralEnabled(Boolean(initialData.referralEnabled));
+        setMaxTicketsPerUser(initialData.maxTicketsPerUser || 10);
+        setRequireBoost(Boolean(initialData.requireBoost));
+        setBoostChannels(initialData.boostChannels || '');
+        setAntiFakeEnabled(Boolean(initialData.antiFakeEnabled));
         setDurationMinutes(Math.max(1, initialData.durationMinutes || 1440));
         setRequiredChannels(initialData.requiredChannels || '');
         if (initialData.status === 'SCHEDULED' && initialData.scheduledStartAt) {
@@ -54,6 +79,12 @@ export function CreateGiveawayModal({
         setPrize('');
         setWinnersCount(1);
         setMaxParticipants('');
+        setPhotoUrl('');
+        setReferralEnabled(false);
+        setMaxTicketsPerUser(10);
+        setRequireBoost(false);
+        setBoostChannels('');
+        setAntiFakeEnabled(false);
         setDurationMinutes(1440);
         setRequiredChannels('');
         setStartMode('now');
@@ -65,6 +96,21 @@ export function CreateGiveawayModal({
   }, [isOpen, initialData]);
 
   if (!isOpen) return null;
+
+  const handleBannerChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setFormError('Banner rasmi 4 MB dan oshmasligi kerak');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPhotoUrl(reader.result);
+      haptic?.selection();
+    };
+    reader.readAsDataURL(file);
+  };
 
   const toggleChannelToken = (token) => {
     haptic?.selection();
@@ -106,6 +152,12 @@ export function CreateGiveawayModal({
         prize: prize.trim(),
         winnersCount: Math.max(1, Number(winnersCount) || 1),
         maxParticipants: maxParticipants && parseInt(maxParticipants, 10) > 0 ? parseInt(maxParticipants, 10) : null,
+        photoUrl: photoUrl || null,
+        referralEnabled,
+        maxTicketsPerUser: referralEnabled ? Math.max(2, Number(maxTicketsPerUser) || 10) : 10,
+        requireBoost,
+        boostChannels: requireBoost ? (boostChannels.trim() || null) : null,
+        antiFakeEnabled,
         durationMinutes: mins,
         requiredChannels: requiredChannels.trim() || undefined,
         scheduledStartAt: scheduledIso,
@@ -452,6 +504,131 @@ export function CreateGiveawayModal({
               <p className="text-xs text-[#8A94A6]">
                 {t('requiredChannelsHint')}
               </p>
+            </div>
+
+            {/* Banner Image Upload */}
+            <div className="p-3 rounded-xl bg-[#11151C] border border-[#2A3341] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#EDEFF3] flex items-center gap-1.5">
+                  <ImagePlus className="w-4 h-4 text-[#4FD1C5]" aria-hidden="true" />
+                  Konkurs rasmi / banner (ixtiyoriy)
+                </span>
+                {photoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhotoUrl('');
+                      if (fileRef.current) fileRef.current.value = '';
+                    }}
+                    className="text-xs text-[#F2545B] inline-flex items-center gap-1 focus-ring"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>O&apos;chirish</span>
+                  </button>
+                )}
+              </div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                onChange={handleBannerChange}
+                className="hidden"
+              />
+              {photoUrl ? (
+                <img
+                  src={photoUrl}
+                  alt="Konkurs banneri"
+                  className="w-full max-h-36 object-cover rounded-lg border border-[#2A3341]"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="w-full py-2 px-3 rounded-lg bg-[#1A212C] border border-dashed border-[#2A3341] text-xs text-[#8A94A6] hover:text-[#EDEFF3] focus-ring"
+                >
+                  + Banner rasm yuklash
+                </button>
+              )}
+            </div>
+
+            {/* Advanced Protections & Growth (Referal, Boost, Anti-Fake) */}
+            <div className="p-3 rounded-xl bg-[#11151C] border border-[#2A3341] space-y-2.5 divide-y divide-[#2A3341]">
+              <div className="space-y-2">
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="text-xs font-semibold text-[#EDEFF3] flex items-center gap-1.5">
+                    <Ticket className="w-4 h-4 text-[#4FD1C5]" aria-hidden="true" />
+                    Referal tizimi (do&apos;st chaqirganga +1 bilet)
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={referralEnabled}
+                    onChange={(e) => {
+                      haptic?.selection();
+                      setReferralEnabled(e.target.checked);
+                    }}
+                    className="w-5 h-5 accent-[#4FD1C5] rounded cursor-pointer focus-ring"
+                  />
+                </label>
+                {referralEnabled && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <label htmlFor="gw-max-tickets" className="text-xs text-[#8A94A6]">
+                      1 kishi uchun maks. bilet:
+                    </label>
+                    <input
+                      id="gw-max-tickets"
+                      type="number"
+                      min="2"
+                      max="100"
+                      value={maxTicketsPerUser}
+                      onChange={(e) => setMaxTicketsPerUser(Math.max(2, parseInt(e.target.value, 10) || 10))}
+                      className="w-20 text-center py-1 rounded-lg bg-[#1A212C] border border-[#2A3341] text-[#EDEFF3] font-display text-xs font-bold focus-ring"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-2.5 space-y-2">
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="text-xs font-semibold text-[#EDEFF3] flex items-center gap-1.5">
+                    <Zap className="w-4 h-4 text-[#4FD1C5]" aria-hidden="true" />
+                    Telegram Boost (ovoz) sharti
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={requireBoost}
+                    onChange={(e) => {
+                      haptic?.selection();
+                      setRequireBoost(e.target.checked);
+                    }}
+                    className="w-5 h-5 accent-[#4FD1C5] rounded cursor-pointer focus-ring"
+                  />
+                </label>
+                {requireBoost && (
+                  <input
+                    type="text"
+                    value={boostChannels}
+                    onChange={(e) => setBoostChannels(e.target.value)}
+                    placeholder="Boost kanali (bo'sh qoldirsangiz joriy/majburiy kanal)"
+                    className="w-full px-3 py-2 rounded-lg bg-[#1A212C] border border-[#2A3341] text-[#EDEFF3] text-xs placeholder:text-[#8A94A6]/70 focus-ring"
+                  />
+                )}
+              </div>
+
+              <label className="pt-2.5 flex items-center justify-between cursor-pointer">
+                <span className="text-xs font-semibold text-[#EDEFF3] flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#4FD1C5]" aria-hidden="true" />
+                  Soxta/bot akkauntlardan himoya (1-klik)
+                </span>
+                <input
+                  type="checkbox"
+                  checked={antiFakeEnabled}
+                  onChange={(e) => {
+                    haptic?.selection();
+                    setAntiFakeEnabled(e.target.checked);
+                  }}
+                  className="w-5 h-5 accent-[#4FD1C5] rounded cursor-pointer focus-ring"
+                />
+              </label>
             </div>
 
             <div className="pt-2">
