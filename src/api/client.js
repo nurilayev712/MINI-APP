@@ -159,5 +159,41 @@ export const api = {
   getSubscription: (chatId) => request(`/api/subscriptions/${chatId}`),
   createPremiumInvoice: (chatId) => request(`/api/subscriptions/${chatId}/invoice`, {
     method: 'POST'
+  }),
+
+  // Global Bot Admin Panel endpoints
+  getBotAdminMe: () => request('/api/bot-admin/me'),
+  getBotAdminOverview: () => request('/api/bot-admin/overview'),
+  getBotAdminUsers: (q = '') => request(`/api/bot-admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  getBotAdminChats: () => request('/api/bot-admin/chats'),
+  setBotChatSubscription: (chatId, plan, days = 30) => request(`/api/bot-admin/chats/${chatId}/subscription`, {
+    method: 'PUT',
+    body: JSON.stringify({ plan, days })
+  }),
+  leaveBotChat: (chatId) => request(`/api/bot-admin/chats/${chatId}/leave`, {
+    method: 'POST'
+  }),
+  getBotAdmins: () => request('/api/bot-admin/admins'),
+  addBotAdmin: (payload) => request('/api/bot-admin/admins/add', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  updateBotAdmin: (userId, payload) => request(`/api/bot-admin/admins/${userId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload)
+  }),
+  removeBotAdmin: (userId) => request(`/api/bot-admin/admins/${userId}`, {
+    method: 'DELETE'
+  }),
+  createBotAdminInvite: (payload) => request('/api/bot-admin/admins/invites', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  revokeBotAdminInvite: (inviteId) => request(`/api/bot-admin/admins/invites/${inviteId}`, {
+    method: 'DELETE'
+  }),
+  sendBotBroadcast: (payload) => request('/api/bot-admin/broadcast', {
+    method: 'POST',
+    body: JSON.stringify(payload)
   })
 };

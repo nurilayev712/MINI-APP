@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { ShieldAlert, RefreshCw, Star, X } from 'lucide-react';
+import { ShieldAlert, RefreshCw, Star, X, Crown } from 'lucide-react';
 import { useTelegram } from './hooks/useTelegram';
 import { I18nProvider, useI18n } from './hooks/useI18n';
 import { api } from './api/client';
@@ -16,6 +16,7 @@ import { CreateGiveawayModal } from './components/CreateGiveawayModal';
 import { QuickModModal } from './components/QuickModModal';
 import { ParticipantsModal } from './components/ParticipantsModal';
 import { AdminPanelModal } from './components/AdminPanelModal';
+import { BotAdminModal } from './components/BotAdminModal';
 import { Toast } from './components/Toast';
 
 function LoadingSkeleton() {
@@ -71,6 +72,8 @@ function AppContent() {
   const [editingGiveaway, setEditingGiveaway] = useState(null);
   const [isQuickModOpen, setIsQuickModOpen] = useState(false);
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
+  const [botAdminState, setBotAdminState] = useState(null);
+  const [isBotAdminOpen, setIsBotAdminOpen] = useState(false);
   const [viewingParticipantsGw, setViewingParticipantsGw] = useState(null);
   const [participantsList, setParticipantsList] = useState([]);
   const [isLoadingParticipants, setIsLoadingParticipants] = useState(false);
@@ -149,8 +152,12 @@ function AppContent() {
     setAuthError(null);
 
     try {
-      const data = await api.getMyGroups();
+      const [data, botAdminRes] = await Promise.all([
+        api.getMyGroups(),
+        api.getBotAdminMe().catch(() => null)
+      ]);
       setChats(data);
+      setBotAdminState(botAdminRes);
 
       setSelectedChat(prev => {
         if (data.length === 0) return null;
@@ -194,22 +201,28 @@ function AppContent() {
   }, [selectedChat?.id, selectedChat?.myRole, fetchChatData]);
 
   useEffect(() => {
-    const isAnyModalOpen = isCreateGiveawayOpen || isQuickModOpen || isAdminPanelOpen || Boolean(viewingParticipantsGw);
+    const isAnyModalOpen =
+      isCreateGiveawayOpen ||
+      isQuickModOpen ||
+      isAdminPanelOpen ||
+      isBotAdminOpen ||
+      Boolean(viewingParticipantsGw);
 
     if (isAnyModalOpen) {
       showBackButton(() => {
         setIsCreateGiveawayOpen(false);
         setIsQuickModOpen(false);
         setIsAdminPanelOpen(false);
+        setIsBotAdminOpen(false);
         setViewingParticipantsGw(null);
       });
     } else {
       hideBackButton();
     }
-  }, [isCreateGiveawayOpen, isQuickModOpen, isAdminPanelOpen, viewingParticipantsGw, showBackButton, hideBackButton]);
+  }, [isCreateGiveawayOpen, isQuickModOpen, isAdminPanelOpen, isBotAdminOpen, viewingParticipantsGw, showBackButton, hideBackButton]);
 
   useEffect(() => {
-    if (selectedChat && activeTab === 'giveaways' && !isCreateGiveawayOpen) {
+    if (selectedChat && activeTab === 'giveaways' && !isCreateGiveawayOpen && !isBotAdminOpen) {
       showMainButton({
         text: t('createGiveawayBtn'),
         onClick: () => {
@@ -530,6 +543,11 @@ function AppContent() {
         onRefreshGroups={() => fetchGroups({ isManualRefresh: true })}
         isRefreshing={isRefreshingGroups}
         user={user}
+        isBotAdmin={Boolean(botAdminState?.isBotAdmin)}
+        onOpenBotAdmin={() => {
+          haptic?.selection();
+          setIsBotAdminOpen(true);
+        }}
       />
 
       <main className="flex-1 px-4 pt-4 pb-20">
@@ -557,15 +575,31 @@ function AppContent() {
             <p className="text-xs text-[#8A94A6]">
               Botni avval guruhingizga admin qilib qo'shing
             </p>
-            <button
-              type="button"
-              onClick={() => fetchGroups({ isManualRefresh: true })}
-              disabled={isRefreshingGroups}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#4FD1C5] text-[#11151C] text-xs font-semibold active:scale-95 transition-transform disabled:opacity-60 focus-ring"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingGroups ? 'animate-spin' : ''}`} aria-hidden="true" />
-              <span>{isRefreshingGroups ? t('loading') : 'Yangilash'}</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => fetchGroups({ isManualRefresh: true })}
+                disabled={isRefreshingGroups}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#4FD1C5] text-[#11151C] text-xs font-semibold active:scale-95 transition-transform disabled:opacity-60 focus-ring"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingGroups ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>{isRefreshingGroups ? t('loading') : 'Yangilash'}</span>
+              </button>
+
+              {botAdminState?.isBotAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic?.selection();
+                    setIsBotAdminOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#4FD1C5]/15 border border-[#4FD1C5]/30 text-[#4FD1C5] text-xs font-semibold focus-ring"
+                >
+                  <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Bot admin paneli</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <>
@@ -707,6 +741,15 @@ function AppContent() {
         onCreateInvite={handleCreateInvite}
         onRevokeInvite={handleRevokeInvite}
         haptic={haptic}
+      />
+
+      <BotAdminModal
+        isOpen={isBotAdminOpen}
+        onClose={() => setIsBotAdminOpen(false)}
+        botAdminMe={botAdminState?.admin}
+        showToast={showToast}
+        haptic={haptic}
+        onRefreshGroups={() => fetchGroups({ isManualRefresh: false })}
       />
 
       {upgradePromptMessage && (

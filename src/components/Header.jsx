@@ -1,8 +1,17 @@
 import React from 'react';
-import { ChevronDown, Globe, RefreshCw, MessageSquare } from 'lucide-react';
+import { ChevronDown, Globe, RefreshCw, MessageSquare, Crown } from 'lucide-react';
 import { useI18n } from '../hooks/useI18n';
 
-export function Header({ chats, selectedChat, onSelectChat, onRefreshGroups, isRefreshing, user }) {
+export function Header({
+  chats,
+  selectedChat,
+  onSelectChat,
+  onRefreshGroups,
+  isRefreshing,
+  user,
+  isBotAdmin = false,
+  onOpenBotAdmin
+}) {
   const { lang, setLang } = useI18n();
 
   return (
@@ -57,8 +66,20 @@ export function Header({ chats, selectedChat, onSelectChat, onRefreshGroups, isR
           </div>
         </div>
 
-        {/* Language Toggle & User Initial */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Bot Admin, Language Toggle & User Initial */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isBotAdmin && onOpenBotAdmin && (
+            <button
+              type="button"
+              onClick={onOpenBotAdmin}
+              aria-label="Bot admin paneli"
+              className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-[#4FD1C5]/15 border border-[#4FD1C5]/30 text-xs font-semibold text-[#4FD1C5] hover:bg-[#4FD1C5]/25 transition-colors focus-ring"
+            >
+              <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Bot admin</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setLang(lang === 'uz' ? 'en' : 'uz')}
